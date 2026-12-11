@@ -1,0 +1,4 @@
+.command-operation-search:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

@@ -1,0 +1,43 @@
+.workflow-form {
+  margin-top: 16px;
+}
+
+.workflow-form fieldset {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.workflow-form > fieldset {
+  display: grid;
+  gap: 16px;
+  border: 0;
+  padding: 0;
+}
+
+.workflow-form .field-card {
+  padding: 12px;
+  background: #fbfcfe;
+}
+
+.workflow-form legend {
+  padding-inline: 6px;
+  font-weight: 600;
+}
+
+.workflow-form .field-card > button {
+  justify-self: start;
+}
+
+.workflow-table-scroll {
+  overflow-x: auto;
+}
+
+.workflow-task-list .panel-head {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.workflow-task-list .field-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

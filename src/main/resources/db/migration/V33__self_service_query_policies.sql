@@ -1,0 +1,12 @@
+ALTER TABLE query_definitions ADD COLUMN access_roles VARCHAR(500);
+ALTER TABLE query_definitions ADD COLUMN access_permissions VARCHAR(1000);
+ALTER TABLE query_definitions ADD COLUMN allowed_game_ids VARCHAR(1000);
+ALTER TABLE query_definitions ADD COLUMN allowed_environment_ids VARCHAR(1000);
+ALTER TABLE query_definitions ADD COLUMN allowed_zone_ids VARCHAR(1000);
+ALTER TABLE query_definitions ADD COLUMN export_allowed BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE query_definitions ADD COLUMN export_approval_threshold INT NOT NULL DEFAULT 5000;
+ALTER TABLE query_definitions ADD COLUMN sharing_policy VARCHAR(20) NOT NULL DEFAULT 'PERSONAL_TEAM';
+CREATE INDEX idx_query_definition_access ON query_definitions(tenant_id, status, export_allowed);
+ALTER TABLE saved_views ADD COLUMN team_key VARCHAR(120);
+ALTER TABLE saved_views ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE saved_views ADD COLUMN version BIGINT NOT NULL DEFAULT 0;

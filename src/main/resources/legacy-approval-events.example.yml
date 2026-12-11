@@ -1,0 +1,3 @@
+# Copy to a local file; do not put addresses or credentials here.
+legacyApprovalEvents:
+  enabled: false

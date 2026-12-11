@@ -1,0 +1,18 @@
+name: zerogm-quick
+services:
+  app:
+    build: .
+    image: ${GM_IMAGE:-zerogmcenter:local}
+    ports:
+      - "127.0.0.1:${GM_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      EXPORT_APPROVAL_RULES_VERSION: local-review-v1
+      BOOTSTRAP_ADMIN_ENABLED: "true"
+      BOOTSTRAP_ADMIN_USERNAME: admin
+      BOOTSTRAP_ADMIN_PASSWORD: ${GM_ADMIN_PASSWORD:?Set GM_ADMIN_PASSWORD to a unique password of 12 or more characters}
+      REMOTE_SIGNING_SECRET: ${GM_REMOTE_SECRET:?Set a random GM_REMOTE_SECRET}
+      JWT_SECRET: ${GM_JWT_SECRET:?Set a random GM_JWT_SECRET}
+      DYNAMIC_API_ALLOW_PRIVATE: "false"
+      DEMO_DATA_ENABLED: "false"
+      APP_DATA_PLATFORM_ENCRYPTION_KEY: ${GM_DATA_KEY:?Set a base64-encoded 32-byte GM_DATA_KEY}

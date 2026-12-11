@@ -1,0 +1,41 @@
+package com.gmweb.model;
+import jakarta.persistence.*; import lombok.*;
+@Entity @Getter @Setter @NoArgsConstructor
+public class Zone {
+  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
+  private Long tenantId = 1L;
+  @Column(unique=true) private String name;
+  private String region;
+  private String status="OFFLINE";
+  private Long gameId;
+  private Long environmentId;
+  private int sortOrder;
+  private boolean recommended;
+  @Column(length=500) private String tags;
+  private boolean enabled=true;
+  private int capacity;
+  private int onlineCount;
+  @Transient private Long primaryDataSourceId;
+  @Transient private Long backupDataSourceId;
+  private Long primaryApiBindingId;
+  private Long backupApiBindingId;
+  private String healthStatus="UNKNOWN";
+  private java.time.Instant lastHealthAt;
+  @Column(length=30) private String observedStatus;
+  private Integer observedOnlineCount;
+  private Boolean observedLoginOpen;
+  private java.time.Instant observedAt;
+  @Column(length=30) private String syncStatus;
+  private java.time.Instant lastSyncAt;
+  @Column(length=160) private String statusCommandKey;
+  private Long statusCommandTaskId;
+  @Column(length=160) private String loginCommandKey;
+  private Long loginCommandTaskId;
+  private Boolean desiredLoginOpen;
+  @Column(length=30) private String loginSyncStatus;
+  private java.time.Instant maintenanceStartsAt;
+  private java.time.Instant maintenanceEndsAt;
+  @Column(length=80) private String maintenanceZoneId;
+  private java.time.Instant updatedAt=java.time.Instant.now();
+  @Version private long version;
+}

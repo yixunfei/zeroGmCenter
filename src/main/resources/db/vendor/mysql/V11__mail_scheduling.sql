@@ -1,0 +1,7 @@
+ALTER TABLE mail ADD COLUMN timezone VARCHAR(64) NOT NULL DEFAULT 'UTC';
+ALTER TABLE mail ADD COLUMN retry_count INT NOT NULL DEFAULT 0;
+ALTER TABLE mail ADD COLUMN next_retry_at TIMESTAMP NULL;
+ALTER TABLE mail ADD COLUMN error_summary VARCHAR(1000) NULL;
+ALTER TABLE mail ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE mail ADD COLUMN request_payload LONGTEXT NULL;
+CREATE INDEX idx_mail_scheduler_due ON mail(status, scheduled_at, next_retry_at);

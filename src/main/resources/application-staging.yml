@@ -1,0 +1,27 @@
+spring:
+  config:
+    activate:
+      on-profile: staging
+  datasource:
+    url: ${STAGING_DATABASE_URL}
+    username: ${STAGING_DATABASE_USERNAME}
+    password: ${STAGING_DATABASE_PASSWORD}
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+
+app:
+  demo-data:
+    enabled: false
+  dynamic-api:
+    allow-private: false
+  jwt:
+    secret: ${JWT_SECRET}
+
+remote:
+  signing-secret: ${REMOTE_SIGNING_SECRET}
+  follow-redirects: false
+  max-redirects: 0
+
+mail:
+  scheduler:
+    fixed-delay-ms: ${MAIL_SCHEDULER_FIXED_DELAY_MS:10000}

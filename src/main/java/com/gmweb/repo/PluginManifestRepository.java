@@ -1,0 +1,1 @@
+package com.gmweb.repo; import com.gmweb.model.PluginManifest; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; public interface PluginManifestRepository extends JpaRepository<PluginManifest,Long>{ Optional<PluginManifest> findByPluginKey(String key); }

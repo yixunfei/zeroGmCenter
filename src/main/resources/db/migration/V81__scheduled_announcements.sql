@@ -1,0 +1,12 @@
+ALTER TABLE announcement ADD COLUMN scheduled_publish_at TIMESTAMP NULL;
+ALTER TABLE announcement ADD COLUMN scheduled_expire_at TIMESTAMP NULL;
+ALTER TABLE announcement ADD COLUMN dispatch_started_at TIMESTAMP NULL;
+ALTER TABLE announcement ADD COLUMN scheduled_by BIGINT NULL;
+ALTER TABLE announcement ADD COLUMN dispatch_destination VARCHAR(64) NULL;
+ALTER TABLE announcement ADD COLUMN delivery_operation_id VARCHAR(36) NULL;
+ALTER TABLE announcement ADD COLUMN schedule_payload LONGTEXT NULL;
+ALTER TABLE announcement ADD COLUMN delivery_note VARCHAR(500) NULL;
+CREATE INDEX idx_announcement_schedule ON announcement(status, scheduled_publish_at, id);
+CREATE INDEX idx_announcement_expiration ON announcement(status, scheduled_expire_at, id);
+CREATE INDEX idx_announcement_dispatch ON announcement(status, dispatch_started_at, id);
+CREATE UNIQUE INDEX uq_announcement_delivery_operation ON announcement(delivery_operation_id);

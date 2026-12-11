@@ -1,0 +1,84 @@
+{{- $exportClaim := .Values.datasetExports.existingClaim }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gm-web.fullname" . }}
+  labels: { app.kubernetes.io/name: {{ include "gm-web.name" . }} }
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {{- toYaml .Values.strategy.rollingUpdate | nindent 6 }}
+  selector: { matchLabels: { app.kubernetes.io/name: {{ include "gm-web.name" . }} } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: {{ include "gm-web.name" . }} } }
+    spec:
+      terminationGracePeriodSeconds: 60
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        {{- if $exportClaim }}
+        fsGroup: 10001
+        {{- end }}
+      {{- if $exportClaim }}
+      volumes:
+        - name: dataset-exports
+          persistentVolumeClaim:
+            claimName: {{ $exportClaim | quote }}
+      {{- end }}
+      containers:
+        - name: gm-web
+          {{- with .Values.image.digest }}
+          image: {{ printf "%s@%s" $.Values.image.repository . | quote }}
+          {{- else }}
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          {{- end }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: {{ .Values.config.profile | quote }}
+            - name: REDIS_ENABLED
+              value: {{ .Values.config.redisEnabled | quote }}
+            - name: OBJECT_STORE_KIND
+              value: {{ .Values.config.objectStoreKind | quote }}
+            - name: OBJECT_STORE_ENDPOINT
+              value: {{ .Values.config.objectStoreEndpoint | quote }}
+            - name: OBJECT_STORE_BUCKET
+              value: {{ .Values.config.objectStoreBucket | quote }}
+            {{- if ne .Values.config.queryMaxSaveVersion nil }}
+            - name: DATA_PLATFORM_QUERY_MAX_SAVE_VERSION
+              value: {{ .Values.config.queryMaxSaveVersion | quote }}
+            {{- end }}
+            {{- if $exportClaim }}
+            - name: DATA_PLATFORM_EXPORT_DIRECTORY
+              value: /app/data/dataset-exports
+            - name: DATA_PLATFORM_EXPORT_SHARED_BUDGET
+              value: "true"
+            - name: DATA_PLATFORM_EXECUTION_SHARED_PERMITS
+              value: "true"
+            {{- end }}
+          envFrom:
+            - secretRef: { name: {{ .Values.secretName }} }
+          {{- if $exportClaim }}
+          volumeMounts:
+            - name: dataset-exports
+              mountPath: /app/data/dataset-exports
+          {{- end }}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          startupProbe:
+            httpGet: { path: {{ .Values.probes.liveness }}, port: http }
+            periodSeconds: 10
+            failureThreshold: {{ .Values.probes.startupFailureThreshold }}
+          readinessProbe:
+            httpGet: { path: {{ .Values.probes.readiness }}, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: {{ .Values.probes.liveness }}, port: http }
+            periodSeconds: 30
+          lifecycle:
+            preStop: { exec: { command: ["sh", "-c", "sleep 10"] } }

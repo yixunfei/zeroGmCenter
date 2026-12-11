@@ -1,0 +1,2 @@
+package com.gmweb.repo; import com.gmweb.model.*; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; public interface ApiDefinitionRepository extends JpaRepository<ApiDefinition,Long>{ List<ApiDefinition> findByModuleKey(String moduleKey); List<ApiDefinition> findByTenantId(Long tenantId); List<ApiDefinition> findByTenantIdAndModuleKey(Long tenantId,String moduleKey); Optional<ApiDefinition> findByTenantIdAndId(Long tenantId,Long id); long countByConnectionId(Long connectionId); }
+

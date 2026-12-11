@@ -1,0 +1,35 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${PROD_DATABASE_URL}
+    username: ${PROD_DATABASE_USERNAME}
+    password: ${PROD_DATABASE_PASSWORD}
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  demo-data:
+    enabled: false
+  dynamic-api:
+    allow-private: ${DYNAMIC_API_ALLOW_PRIVATE:false}
+  jwt:
+    secret: ${JWT_SECRET}
+
+remote:
+  signing-secret: ${REMOTE_SIGNING_SECRET}
+  follow-redirects: false
+  max-redirects: 0
+
+mail:
+  scheduler:
+    fixed-delay-ms: ${MAIL_SCHEDULER_FIXED_DELAY_MS:1000}
+    max-retries: ${MAIL_SCHEDULER_MAX_RETRIES:3}
+    base-delay-seconds: ${MAIL_SCHEDULER_BASE_DELAY_SECONDS:60}

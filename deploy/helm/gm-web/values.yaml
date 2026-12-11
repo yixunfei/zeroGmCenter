@@ -1,0 +1,33 @@
+replicaCount: 2
+strategy:
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+affinity: {}
+image:
+  repository: gmweb
+  tag: local
+  digest: ""
+  pullPolicy: IfNotPresent
+service:
+  type: ClusterIP
+  port: 8080
+resources:
+  requests: { cpu: 250m, memory: 512Mi }
+  limits: { cpu: 2, memory: 2Gi }
+probes:
+  readiness: /actuator/health/readiness
+  liveness: /actuator/health/liveness
+  startupFailureThreshold: 30
+config:
+  profile: prod
+  redisEnabled: "true"
+  objectStoreKind: S3
+  objectStoreEndpoint: ""
+  objectStoreBucket: gmweb
+  queryMaxSaveVersion: null
+secretName: gm-web-secrets
+datasetExports:
+  existingClaim: ""
+serviceMonitor:
+  enabled: false

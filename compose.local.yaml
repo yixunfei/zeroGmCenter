@@ -1,0 +1,59 @@
+name: zerogm-local
+x-image: &image
+  image: ${GM_IMAGE:-zerogmcenter:local}
+  build: .
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: gmweb
+      MYSQL_USER: gmapp
+      MYSQL_PASSWORD: ${GM_DB_PASSWORD:?Set GM_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${GM_DB_ADMIN_PASSWORD:?Set GM_DB_ADMIN_PASSWORD}
+      MYSQL_ROOT_HOST: "%"
+    volumes:
+      - db:/var/lib/mysql
+      - ./deploy/local/init.sql:/docker-entrypoint-initdb.d/10-gm.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u gmapp -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
+  migrate:
+    <<: *image
+    depends_on:
+      mysql:
+        condition: service_healthy
+    entrypoint: ["java", "-Dloader.main=com.gmweb.install.LocalMysqlInstaller", "-cp", "/app/app.jar", "org.springframework.boot.loader.launch.PropertiesLauncher"]
+    environment:
+      INSTALL_PASSWORD: ${GM_DB_ADMIN_PASSWORD:?Set GM_DB_ADMIN_PASSWORD}
+  app:
+    <<: *image
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${GM_PORT:-8080}:8080"
+    volumes:
+      - files:/app/data
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_FLYWAY_ENABLED: "false"
+      DEV_DATABASE_URL: jdbc:mysql://mysql:3306/gmweb?allowPublicKeyRetrieval=true&sslMode=DISABLED&connectionTimeZone=UTC
+      DEV_DATABASE_USERNAME: gmapp
+      DEV_DATABASE_PASSWORD: ${GM_DB_PASSWORD:?Set GM_DB_PASSWORD}
+      EXPORT_APPROVAL_RULES_VERSION: local-review-v1
+      EXPORT_APPROVAL_APPROVED_TTL_SECONDS: "3600"
+      BOOTSTRAP_ADMIN_ENABLED: ${GM_BOOTSTRAP_ADMIN:-true}
+      BOOTSTRAP_ADMIN_USERNAME: admin
+      BOOTSTRAP_ADMIN_PASSWORD: ${GM_ADMIN_PASSWORD:-}
+      DEMO_DATA_ENABLED: "false"
+      JWT_SECRET: ${GM_JWT_SECRET:?Set GM_JWT_SECRET}
+      REMOTE_SIGNING_SECRET: ${GM_REMOTE_SECRET:?Set GM_REMOTE_SECRET}
+      APP_DATA_PLATFORM_ENCRYPTION_KEY: ${GM_DATA_KEY:?Set GM_DATA_KEY}
+      DYNAMIC_API_ALLOW_PRIVATE: ${GM_ALLOW_PRIVATE:-false}
+volumes:
+  db:
+  files:

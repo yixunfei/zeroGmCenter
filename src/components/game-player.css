@@ -1,0 +1,58 @@
+.game-player-read-source {
+  color: #4d5c73;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.game-player-read-source time {
+  display: inline-block;
+}
+
+.game-player-table-scroll {
+  overflow-x: auto;
+}
+
+.game-player-table-scroll table {
+  min-width: 100%;
+}
+
+.game-player-history-filters {
+  flex-wrap: wrap;
+}
+
+.game-player-history-filters label {
+  display: grid;
+  gap: 6px;
+}
+
+.game-player-balance-form {
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.game-player-balance-form label {
+  display: grid;
+  max-width: 100%;
+  gap: 6px;
+}
+
+.game-player-balance-form input {
+  width: 16rem;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #e0e5ee;
+  border-radius: 5px;
+}
+
+.game-player-balance-form select {
+  min-width: 0;
+}
+
+.game-player-balance-form :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.game-player-balance-result {
+  overflow-wrap: anywhere;
+}

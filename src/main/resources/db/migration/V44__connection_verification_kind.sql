@@ -1,0 +1,1 @@
+ALTER TABLE connection_checks ADD COLUMN verification VARCHAR(32) NOT NULL DEFAULT 'ENDPOINT';

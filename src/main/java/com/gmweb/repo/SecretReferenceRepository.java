@@ -1,0 +1,1 @@
+package com.gmweb.repo; import com.gmweb.model.*; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; public interface SecretReferenceRepository extends JpaRepository<SecretReference,Long>{ long countById(Long id); List<SecretReference> findByTenantId(Long tenantId); Optional<SecretReference> findByTenantIdAndId(Long tenantId,Long id); }

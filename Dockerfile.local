@@ -1,0 +1,14 @@
+# Package locally built artifacts with a JRE. See README for build commands.
+ARG JRE_IMAGE=docker.io/library/eclipse-temurin:17-jre-jammy@sha256:aa6381384f8db99762fa7d0d3c2b5de58874e5f12c96df4c13a1455376ae0ed1
+FROM ${JRE_IMAGE}
+WORKDIR /app
+RUN install -d -o 10001 -g 10001 -m 0750 /app/data /app/data/dataset-exports /app/data/object-store
+COPY target/gm-web-*.jar /app/app.jar
+COPY dist/ /app/web/
+USER 10001:10001
+ENV SPRING_WEB_RESOURCES_STATIC_LOCATIONS=file:/app/web/,classpath:/static/ \
+    DATA_PLATFORM_EXPORT_DIRECTORY=/app/data/dataset-exports \
+    OBJECT_STORE_ROOT=/app/data/object-store
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=5s --start-period=45s CMD wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

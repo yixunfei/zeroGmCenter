@@ -1,0 +1,1 @@
+package com.gmweb.repo; import com.gmweb.model.PluginPermissionDeclaration; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; public interface PluginPermissionDeclarationRepository extends JpaRepository<PluginPermissionDeclaration,Long>{ List<PluginPermissionDeclaration> findByPluginVersionId(Long versionId); }

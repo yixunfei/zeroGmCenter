@@ -1,0 +1,55 @@
+.dq-join {
+  max-width: 1040px;
+}
+
+.dq-join-picker {
+  min-width: 0;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--dp-border);
+  border-radius: 9px;
+}
+
+.dq-join-picker .dp-field {
+  margin: 12px 0 0;
+}
+
+.dq-join-picker .dp-actions {
+  margin-top: 12px;
+}
+
+.dq-join-settings {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dq-join-key {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.dq-join-key .dp-field {
+  margin: 0;
+}
+
+.dq-join-options {
+  margin-top: 20px;
+}
+
+.dq-join .dp-results {
+  margin-top: 20px;
+}
+
+@media (max-width: 600px) {
+  .dq-join-key {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dq-join-key > button {
+    justify-self: start;
+  }
+}

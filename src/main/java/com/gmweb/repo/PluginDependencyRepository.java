@@ -1,0 +1,1 @@
+package com.gmweb.repo; import com.gmweb.model.PluginDependency; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; public interface PluginDependencyRepository extends JpaRepository<PluginDependency,Long>{ List<PluginDependency> findByPluginVersionId(Long versionId); }

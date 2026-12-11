@@ -1,0 +1,16 @@
+[extend]
+useDefault = true
+
+# Self-signed keystores used exclusively by ConnectionCertificateApiTest's loopback TLS server.
+[[rules]]
+id = "pkcs12-file"
+[[rules.allowlists]]
+paths = ['''(^|/)src/test/resources/certs/(expired|valid)\.p12$''']
+
+# Fixed idempotency UUID shared by three React tests.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''(^|/)src/components/(ItemGrantBatchConfirmation|PageCommandConfirmation|enterprise/CommandReceiptNavigation)\.test\.tsx$''']
+regexes = ['''^cb89149a-be63-4328-9458-3c487e8452b3$''']

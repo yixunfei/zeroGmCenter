@@ -1,0 +1,37 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: ${DEV_DATABASE_URL:jdbc:h2:mem:gmweb;MODE=MySQL;DB_CLOSE_DELAY=-1}
+    username: ${DEV_DATABASE_USERNAME:sa}
+    password: ${DEV_DATABASE_PASSWORD:}
+
+app:
+  platform:
+    redis:
+      enabled: false
+  auth:
+    cookie-secure: ${COOKIE_SECURE:false}
+  demo-data:
+    enabled: ${DEMO_DATA_ENABLED:false}
+    password: ${DEMO_DATA_PASSWORD:secret}
+  dynamic-api:
+    allow-private: ${DYNAMIC_API_ALLOW_PRIVATE:true}
+  jwt:
+    secret: ${JWT_SECRET:change-this-secret-key-at-least-32-bytes-long}
+
+remote:
+  signing-secret: ${REMOTE_SIGNING_SECRET:change-me}
+
+mail:
+  scheduler:
+    fixed-delay-ms: ${MAIL_SCHEDULER_FIXED_DELAY_MS:1000}
+
+management:
+  health:
+    redis:
+      enabled: false
+  endpoint:
+    health:
+      show-details: always

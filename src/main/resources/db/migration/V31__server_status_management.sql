@@ -1,0 +1,17 @@
+ALTER TABLE zone ADD COLUMN game_id BIGINT;
+ALTER TABLE zone ADD COLUMN environment_id BIGINT;
+ALTER TABLE zone ADD COLUMN sort_order INT NOT NULL DEFAULT 0;
+ALTER TABLE zone ADD COLUMN recommended BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE zone ADD COLUMN enabled BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE zone ADD COLUMN capacity INT NOT NULL DEFAULT 0;
+ALTER TABLE zone ADD COLUMN online_count INT NOT NULL DEFAULT 0;
+ALTER TABLE zone ADD COLUMN primary_data_source_id BIGINT;
+ALTER TABLE zone ADD COLUMN backup_data_source_id BIGINT;
+ALTER TABLE zone ADD COLUMN primary_api_binding_id BIGINT;
+ALTER TABLE zone ADD COLUMN backup_api_binding_id BIGINT;
+ALTER TABLE zone ADD COLUMN health_status VARCHAR(30) NOT NULL DEFAULT 'UNKNOWN';
+ALTER TABLE zone ADD COLUMN last_health_at TIMESTAMP;
+ALTER TABLE zone ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE zone ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+CREATE INDEX idx_zone_server_scope ON zone(tenant_id, game_id, environment_id, sort_order);
+CREATE INDEX idx_zone_server_status ON zone(tenant_id, status, recommended, enabled);

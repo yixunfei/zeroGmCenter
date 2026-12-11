@@ -1,0 +1,198 @@
+spring:
+  application:
+    name: gm-web
+  profiles:
+    default: dev
+  servlet:
+    multipart:
+      # Bounded ceiling sized to the largest legal openapi.import.max-bytes (8 MiB) plus
+      # multipart overhead; the per-config limit is enforced by the import boundary itself
+      # (max+1 bounded read); each import or attachment boundary enforces its own limit.
+      max-file-size: 9MB
+      max-request-size: 10MB
+  tomcat:
+    # Bounded drain for rejected uploads (>= multipart max-request-size): lets the locally
+    # mapped 400 VALIDATION_ERROR reach the client instead of aborting the connection.
+    max-swallow-size: 16MB
+  jackson:
+    deserialization:
+      # Request bodies bind to typed DTOs; unknown keys are a contract violation and must be
+      # rejected instead of silently dropped (e.g. visualization settings hardening).
+      fail-on-unknown-properties: true
+  jpa:
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration,classpath:db/vendor/{vendor}
+
+management:
+  health:
+    redis:
+      enabled: ${REDIS_HEALTH_ENABLED:${REDIS_ENABLED:false}}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${app.auth.cookie-secure:true}
+
+app:
+  support-evidence:
+    max-bytes: ${SUPPORT_EVIDENCE_MAX_BYTES:2097152}
+    max-files-per-ticket: ${SUPPORT_EVIDENCE_MAX_FILES_PER_TICKET:32}
+    max-ticket-bytes: ${SUPPORT_EVIDENCE_MAX_TICKET_BYTES:16777216}
+    max-tenant-bytes: ${SUPPORT_EVIDENCE_MAX_TENANT_BYTES:134217728}
+  page-attachments:
+    max-bytes: ${PAGE_ATTACHMENT_MAX_BYTES:1048576}
+    max-active-per-user: ${PAGE_ATTACHMENT_MAX_ACTIVE_PER_USER:20}
+    retention-seconds: ${PAGE_ATTACHMENT_RETENTION_SECONDS:86400}
+    cleanup-interval-ms: ${PAGE_ATTACHMENT_CLEANUP_INTERVAL_MS:300000}
+  worker:
+    scheduling:
+      enabled: ${WORKER_SCHEDULING_ENABLED:true}
+  scheduler:
+    enabled: ${SCHEDULER_ENABLED:true}
+    fixed-delay-ms: ${SCHEDULER_FIXED_DELAY_MS:5000}
+    instance-id: ${SCHEDULER_INSTANCE_ID:local}
+    # Initial conservative values; production measurement belongs to the unproven premise U4.
+    lease-seconds: ${SCHEDULER_LEASE_SECONDS:300}
+    claim-grace-seconds: ${SCHEDULER_CLAIM_GRACE_SECONDS:60}
+    recovery:
+      enabled: ${SCHEDULER_RECOVERY_ENABLED:true}
+      max-uncertain: ${SCHEDULER_RECOVERY_MAX_UNCERTAIN:5}
+  data-platform:
+    worker:
+      enabled: ${DATA_PLATFORM_WORKER_ENABLED:true}
+    execution:
+      shared-permits: ${DATA_PLATFORM_EXECUTION_SHARED_PERMITS:false}
+    preview-cache:
+      enabled: ${DATA_PLATFORM_PREVIEW_CACHE_ENABLED:false}
+    export:
+      directory: ${DATA_PLATFORM_EXPORT_DIRECTORY:./data/dataset-exports}
+      max-rows: ${DATA_PLATFORM_EXPORT_MAX_ROWS:100000}
+      max-bytes: ${DATA_PLATFORM_EXPORT_MAX_BYTES:50000000}
+      daily-rows: ${DATA_PLATFORM_EXPORT_DAILY_ROWS:1000000}
+      retention-seconds: ${DATA_PLATFORM_EXPORT_RETENTION_SECONDS:86400}
+      storage-bytes: ${DATA_PLATFORM_EXPORT_STORAGE_BYTES:1000000000}
+      shared-budget: ${DATA_PLATFORM_EXPORT_SHARED_BUDGET:false}
+    # JSON 单行上限（R3 D-4.2）：行对象先在内存完整生成，超限在写文件前失败。
+    export-json:
+      max-row-bytes: ${DATA_PLATFORM_EXPORT_JSON_MAX_ROW_BYTES:1048576}
+  bootstrap-admin:
+    enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
+    username: ${BOOTSTRAP_ADMIN_USERNAME:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    tenant-id: ${BOOTSTRAP_ADMIN_TENANT_ID:1}
+  demo-data:
+    enabled: ${DEMO_DATA_ENABLED:false}
+    password: ${DEMO_DATA_PASSWORD:secret}
+  dynamic-api:
+    allow-private: ${DYNAMIC_API_ALLOW_PRIVATE:false}
+  sql-readonly:
+    query-timeout-seconds: ${SQL_READONLY_QUERY_TIMEOUT_SECONDS:30}
+    max-rows: ${SQL_READONLY_MAX_ROWS:1000}
+    max-bytes: ${SQL_READONLY_MAX_BYTES:1000000}
+  jwt:
+    expiration: ${JWT_EXPIRATION:900000}
+
+  platform:
+    redis:
+      enabled: ${REDIS_ENABLED:false}
+    object-store:
+      kind: ${OBJECT_STORE_KIND:FILESYSTEM}
+      root: ${OBJECT_STORE_ROOT:./target/object-store}
+      endpoint: ${OBJECT_STORE_ENDPOINT:}
+      bucket: ${OBJECT_STORE_BUCKET:gmweb}
+      region: ${OBJECT_STORE_REGION:us-east-1}
+      access-key: ${OBJECT_STORE_ACCESS_KEY:}
+      secret-key: ${OBJECT_STORE_SECRET_KEY:}
+    secrets:
+      vault:
+        address: ${VAULT_ADDR:}
+        token: ${VAULT_TOKEN:}
+    query:
+      max-rows: ${QUERY_MAX_ROWS:1000}
+      cache-ttl-seconds: ${QUERY_CACHE_TTL_SECONDS:30}
+      timeout-seconds: ${QUERY_TIMEOUT_SECONDS:10}
+      # Legacy export approval switch. Any positive value requires approval for inherited definitions.
+      approval-threshold-rows: ${QUERY_EXPORT_APPROVAL_THRESHOLD_ROWS:5000}
+      approval-approved-ttl-seconds: ${EXPORT_APPROVAL_APPROVED_TTL_SECONDS:}
+    export:
+      download-ttl-seconds: ${EXPORT_DOWNLOAD_TTL_SECONDS:900}
+      # H20-EXPORT-APPROVAL-ADMISSION-WIRING / R1 受理规则（R5 §2.3 C-1..C-4、§13 P-1/P-2）。
+      # 未配置即保守：阈值为空 → 一切非 REJECT 请求 REQUIRED；免审清单为空 → 无免审；
+      # P-2 为空 → PENDING 不写待决期限（不自动超时）；规则版本无隐式缺省——缺失/空白
+      # 启动失败关闭（H20-ADMISSION-WIRING-RULES-VERSION-01），部署必须显式提供
+      # EXPORT_APPROVAL_RULES_VERSION，测试在自身配置显式给版本。
+      approval:
+        rules-version: ${EXPORT_APPROVAL_RULES_VERSION:}
+        threshold-rows: ${EXPORT_APPROVAL_THRESHOLD_ROWS:}
+        threshold-bytes: ${EXPORT_APPROVAL_THRESHOLD_BYTES:}
+        max-approvable-rows: ${EXPORT_APPROVAL_MAX_APPROVABLE_ROWS:}
+        max-approvable-bytes: ${EXPORT_APPROVAL_MAX_APPROVABLE_BYTES:}
+        exempt-scope-classes: ${EXPORT_APPROVAL_EXEMPT_SCOPE_CLASSES:}
+        pending-ttl-seconds: ${EXPORT_APPROVAL_PENDING_TTL_SECONDS:}
+        # H20-EXPORT-APPROVAL-CLAIM-CLEANUP / R1（R5 §13 P-6）：strict 预算领取开关，默认
+        # off——关闭时冻结预算为事实权威继续执行；开启时若冻结任一预算高于当前
+        # ExecutionLimits，首次领取即 FAILED+EXPORT_APPROVAL_STALE（R5 §4.4 失败文案）。
+        # 仍用 app.platform.export.approval 前缀，不新增兼容别名。
+        strict-budget-on-claim: ${EXPORT_APPROVAL_STRICT_BUDGET_ON_CLAIM:false}
+    worker:
+      fixed-delay-ms: ${PLATFORM_WORKER_FIXED_DELAY_MS:2000}
+      lease-seconds: ${PLATFORM_WORKER_LEASE_SECONDS:120}
+    mfa:
+      required-for-admins: ${MFA_REQUIRED_FOR_ADMINS:false}
+      step-up-max-age-seconds: ${MFA_STEP_UP_MAX_AGE_SECONDS:300}
+      issuer: ${MFA_ISSUER:GM Web}
+    licensing:
+      signing-secret: ${LICENSE_SIGNING_SECRET:${REMOTE_SIGNING_SECRET:change-me}}
+
+  auth:
+    max-failed-attempts: ${AUTH_MAX_FAILED_ATTEMPTS:5}
+    lock-minutes: ${AUTH_LOCK_MINUTES:15}
+    rate-limit: ${AUTH_RATE_LIMIT:10}
+    rate-window-seconds: ${AUTH_RATE_WINDOW_SECONDS:60}
+    refresh-days: ${AUTH_REFRESH_DAYS:30}
+    oidc:
+      enabled: ${OIDC_ENABLED:false}
+      allow-loopback: ${OIDC_ALLOW_LOOPBACK:false}
+      issuer: ${OIDC_ISSUER:}
+      client-id: ${OIDC_CLIENT_ID:}
+      client-secret: ${OIDC_CLIENT_SECRET:}
+      redirect-uri: ${OIDC_REDIRECT_URI:}
+      provider-name: ${OIDC_PROVIDER_NAME:企业单点登录}
+
+remote:
+  connect-timeout: ${REMOTE_CONNECT_TIMEOUT:3000}
+  read-timeout: ${REMOTE_READ_TIMEOUT:5000}
+  retry-count: ${REMOTE_RETRY_COUNT:2}
+  retry-delay: ${REMOTE_RETRY_DELAY:100}
+  follow-redirects: ${REMOTE_FOLLOW_REDIRECTS:false}
+  max-redirects: ${REMOTE_MAX_REDIRECTS:3}
+  mail-url: ${REMOTE_MAIL_URL:http://localhost:18081/mail}
+  redeem-url: ${REMOTE_REDEEM_URL:http://localhost:18081/redeem}
+  announcement-url: ${REMOTE_ANNOUNCEMENT_URL:http://localhost:18081/announcement}
+  announcement-scheduled-url: ${REMOTE_ANNOUNCEMENT_SCHEDULED_URL:}
+  announcement-receipt-url: ${REMOTE_ANNOUNCEMENT_RECEIPT_URL:}
+  announcement-withdrawal-url: ${REMOTE_ANNOUNCEMENT_WITHDRAWAL_URL:}
+  zone-url: ${REMOTE_ZONE_URL:http://localhost:18081/zone}
+  mutation-url: ${REMOTE_MUTATION_URL:http://localhost:18081/mutation}
+
+notification:
+  enabled: ${NOTIFICATION_ENABLED:false}
+  webhook:
+    url: ${NOTIFICATION_WEBHOOK_URL:}
+  im:
+    url: ${NOTIFICATION_IM_URL:}
+
+mail:
+  scheduler:
+    fixed-delay-ms: ${MAIL_SCHEDULER_FIXED_DELAY_MS:1000}
+    max-retries: ${MAIL_SCHEDULER_MAX_RETRIES:3}
+    base-delay-seconds: ${MAIL_SCHEDULER_BASE_DELAY_SECONDS:60}

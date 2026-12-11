@@ -1,0 +1,1 @@
+ALTER TABLE workflow_instances ADD COLUMN runtime_mode VARCHAR(16) NOT NULL DEFAULT 'LEGACY';

@@ -1,0 +1,5 @@
+package com.gmweb.remote;
+import okhttp3.mockwebserver.*; import org.junit.jupiter.api.Test; import org.springframework.web.reactive.function.client.WebClient; import reactor.core.publisher.Mono; import reactor.test.StepVerifier; import java.time.Duration; import java.util.Map; import static org.assertj.core.api.Assertions.assertThat;
+class RemoteHttpClientTimeoutTest {
+ @Test void timeoutAndFourOhFourMapToFailures() throws Exception {try(MockWebServer s=new MockWebServer()){s.enqueue(new MockResponse().setResponseCode(400).setBody("invalid"));var c=new RemoteHttpClient(WebClient.builder(),0,1,500,"secret",true);StepVerifier.create(c.post(s.url("/").toString(),Map.of("x",1),Map.class)).expectErrorSatisfies(e->{assertThat(e).isInstanceOf(RemoteHttpClient.RemoteHttpException.class);assertThat(((RemoteHttpClient.RemoteHttpException)e).status).isEqualTo(400);}).verify();s.enqueue(new MockResponse().setBody("late").setBodyDelay(1000,java.util.concurrent.TimeUnit.MILLISECONDS));StepVerifier.create(c.get(s.url("/").toString(),String.class)).expectError(java.util.concurrent.TimeoutException.class).verify();}}
+}
