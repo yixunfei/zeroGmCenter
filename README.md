@@ -2,7 +2,40 @@
 
 [English](README.en.md)
 
-玩家说奖励没到账时，客服想先看角色和资产，运营要找到发奖任务，审批人关心发给谁、发多少。zeroGmCenter 把这些步骤放进同一个游戏运营后台（GM 后台）。你可以只接一款游戏，也可以让多个项目共用账号、审批、数据查询和审计。前端使用 React 和 TypeScript，后端使用 Java 17 和 Spring Boot。
+zeroGmCenter 是一个可自行部署的游戏运营后台，供客服、运营和数据团队共用。玩家反馈奖励没到账时，客服可以从角色操作记录打开对应的发奖任务，核对游戏端回执。多款游戏也可以共用这套后台，分别配置访问范围、游戏接口和审批规则。
+
+## 快速开始
+
+以下命令从仓库根目录执行，需要 Docker Compose v2 或更新版本。用 Python 3 生成独立密码和数据源加密密钥。文件已存在时命令会停止，请保留原文件。Windows 也可用 `py -3`。
+
+```sh
+python deploy/local/make-env.py .env.local
+```
+
+### 用 H2 体验后台
+
+启动单容器，前后端同源，平台数据保存在内存 H2 中。应用重启会清空平台数据。
+
+```sh
+docker compose --env-file .env.local -f compose.quick.yaml up -d --build
+```
+
+### 用 MySQL 保留数据
+
+启动完整本地环境。MySQL 8.4 只对 Compose 网络开放。一次性安装进程执行 Flyway 迁移和授权，应用使用单独的运行账号。数据库和应用文件各有一个持久卷。
+
+```sh
+docker compose --env-file .env.local -f compose.local.yaml up -d --build
+docker compose --env-file .env.local -f compose.local.yaml ps -a
+```
+
+### 首次登录
+
+打开 [本地后台](http://127.0.0.1:8080)，用 `admin` 和私有文件 `.env.local` 中的 `GM_ADMIN_PASSWORD` 登录。默认关闭演示数据。可先创建游戏，再登记数据源或接入第一个 GM 接口。两个方案默认共用 8080 端口；同时运行时请给第二套环境设置不同的 `GM_PORT`。游戏端接口由项目方提供。
+
+- 本地健康检查见 [服务状态](http://127.0.0.1:8080/actuator/health)。启动异常时，在同一条 Compose 命令中将 `up -d --build` 换成 `logs --tail=100`，持久版可单独看 `logs migrate`。
+- 持久版首次登录成功后，将 `GM_BOOTSTRAP_ADMIN=false` 加入环境文件，再运行 `up -d`。备份数据库、应用文件卷和原环境密钥。日常停止用对应 Compose 文件执行 `down`，保留两个卷。
+- 如需访问内网业务数据源，可在确认可访问的目标后设置 `GM_ALLOW_PRIVATE=true` 并重建应用。完整本地环境使用回环 HTTP；对外部署请配置 HTTPS、生产 profile、密钥管理和备份。[私有部署](docs/private-deployment.md) · [Helm Chart](deploy/helm/gm-web)
 
 ## 它能帮团队做什么
 
@@ -20,34 +53,28 @@
 
 **接入业务数据。** 支持 MySQL、TimescaleDB、ClickHouse、MongoDB 和 Elasticsearch，也可把已登记的 HTTP 资源映射成数据集。先用只读账号预览数据，再开放筛选、聚合、保存查询或导出。HTTP 的完整导出需要来源提供可核验的分页结束标记。审批、撤权和文件保留期适用于导出链路。
 
-## 选一种方式启动
+## 架构与开发
 
-以下命令从仓库根目录执行，需要 Docker Compose v2 或更新版本。用 Python 3 生成独立密码和数据源加密密钥。文件已存在时命令会停止，请保留原文件。Windows 也可用 `py -3`。
+React 19 和 TypeScript 前端通过 Spring Boot 3.3 API 访问后台。后端负责校验租户和角色权限，将平台记录保存到 H2 或 MySQL，并调用已配置的游戏网关。报表所用的业务数据源单独接入。[系统架构](docs/architecture.md) · [角色与权限](docs/rbac.md) · [数据平台](docs/data-platform-operations.md)
 
-```sh
-python deploy/local/make-env.py .env.local
-```
+| 目录 | 内容 |
+| --- | --- |
+| [src/](src/) | React 入口、页面、API 客户端和前端测试 |
+| [src/main/](src/main/) · [src/test/](src/test/) | Java 服务、配置、数据库迁移和后端测试 |
+| [deploy/](deploy/) · [scripts/](scripts/) | 部署文件、开发脚本和发布工具 |
 
-**想先看看界面。** 启动单容器，前后端同源，平台数据保存在内存 H2 中。应用重启会清空平台数据。
-
-```sh
-docker compose --env-file .env.local -f compose.quick.yaml up -d --build
-```
-
-**想保留数据，和一个游戏联调。** 启动完整本地环境。MySQL 8.4 只对 Compose 网络开放。一次性安装进程执行 Flyway 迁移和授权，应用使用单独的运行账号。数据库和应用文件各有一个持久卷。
+开发环境需要 JDK 17、Maven 3.9+、Node.js 22.12+ 和 npm。在仓库根目录执行以下命令，安装依赖并启动前后端。
 
 ```sh
-docker compose --env-file .env.local -f compose.local.yaml up -d --build
-docker compose --env-file .env.local -f compose.local.yaml ps -a
+npm ci
+npm run dev:all
 ```
 
-打开 [本地后台](http://127.0.0.1:8080)，用 `admin` 和私有文件 `.env.local` 中的 `GM_ADMIN_PASSWORD` 登录。可先创建游戏，再登记数据源或接入第一个 GM 接口。两个方案默认共用 8080 端口；同时运行时请给第二套环境设置不同的 `GM_PORT`。游戏端接口由项目方提供。
+前端使用 `npm run check` 检查类型、运行前端和脚本测试，并校验代码风格与格式。后端使用 `mvn test` 运行测试。
 
-- 本地健康检查见 [服务状态](http://127.0.0.1:8080/actuator/health)。启动异常时，在同一条 Compose 命令中将 `up -d --build` 换成 `logs --tail=100`，持久版可单独看 `logs migrate`。
-- 持久版首次登录成功后，将 `GM_BOOTSTRAP_ADMIN=false` 加入环境文件，再运行 `up -d`。备份数据库、应用文件卷和原环境密钥。日常停止用对应 Compose 文件执行 `down`，保留两个卷。
-- 如需访问内网业务数据源，可在确认可访问的目标后设置 `GM_ALLOW_PRIVATE=true` 并重建应用。完整本地环境使用回环 HTTP；对外部署请配置 HTTPS、生产 profile、密钥管理和备份。[私有部署](docs/private-deployment.md) · [Helm Chart](deploy/helm/gm-web)
+### 在宿主机上构建镜像
 
-**已有 Java 和 Node 构建环境。** 安装 Java 17、Maven 3.9、Node 22.12+ 和 npm，即可用本机缓存构建轻量运行镜像。以下路径适合有 JRE 镜像、希望在宿主机完成编译的团队。两种 Compose 配置均可使用该镜像。
+如果希望复用本机的编译缓存，可以在宿主机编译前后端，再与 JRE 一起打包。启动 Compose 前，先按快速开始中的步骤生成 `.env.local`。
 
 ```sh
 npm ci
@@ -57,6 +84,4 @@ docker build -f Dockerfile.local -t zerogmcenter:local .
 docker compose --env-file .env.local -f compose.local.yaml up -d --no-build
 ```
 
-开发时可运行 `npm run dev` 启动 Vite，或使用 `bash scripts/start-dev.sh` / `scripts\start-dev.bat` 同时启动前后端。前端与脚本检查用 `npm run check`，后端测试用 `mvn test`。需要随镜像交付 SBOM 和第三方声明时使用根目录的多阶段 Dockerfile。[第三方组件说明](scripts/release/NOTICE.md)
-
-项目采用 [MIT 许可证](LICENSE)。
+需要随镜像交付 SBOM 和第三方组件说明时，使用根目录的 [Dockerfile](Dockerfile)。[第三方组件说明](scripts/release/NOTICE.md) · [MIT 许可证](LICENSE)

@@ -2,7 +2,40 @@
 
 [中文版](README.md)
 
-When a player reports a missing reward, support needs the character record, live ops needs the delivery receipt, and the approver needs to know what was sent and to whom. zeroGmCenter brings those views into one game management console. Start with a single game, or share the same identity, approval, reporting and audit services across several titles. The console uses React and TypeScript with a Java 17 / Spring Boot backend.
+zeroGmCenter is a self-hosted game operations console for support, live ops and data teams. When a player reports a missing reward, support can open the character’s operation history, follow the reward task and check the game’s receipt. Multiple games can share the console while keeping separate access scopes, endpoints and approval rules.
+
+## Quick start
+
+Run the commands from the repository root with Docker Compose v2 or later. Generate separate passwords and a data encryption key with Python 3 (`py -3` also works on Windows). Keep this private file. The generator refuses to overwrite it.
+
+```sh
+python deploy/local/make-env.py .env.local
+```
+
+### Try the console with H2
+
+This starts one container serving both the UI and API. The H2 database lives in memory and resets when the application restarts.
+
+```sh
+docker compose --env-file .env.local -f compose.quick.yaml up -d --build
+```
+
+### Keep your data with MySQL
+
+The full local stack adds MySQL 8.4 on a private Compose network. A one-shot installer runs Flyway and grants privileges before the app starts with a separate runtime account. Database and application files have separate persistent volumes.
+
+```sh
+docker compose --env-file .env.local -f compose.local.yaml up -d --build
+docker compose --env-file .env.local -f compose.local.yaml ps -a
+```
+
+### First sign-in
+
+Open the [console](http://127.0.0.1:8080) and sign in as `admin` with `GM_ADMIN_PASSWORD` from `.env.local`. Demo data is disabled. Create a game, then register a data source or your first GM endpoint. Both stacks default to port 8080. Set a different `GM_PORT` for the second stack if you run them together. Your game supplies the remote endpoints.
+
+- Check [application health](http://127.0.0.1:8080/actuator/health). For startup problems, replace `up -d --build` in the same Compose command with `logs --tail=100`. Use `logs migrate` to inspect the database installation.
+- After the first successful login on the persistent stack, add `GM_BOOTSTRAP_ADMIN=false` to the environment file and run `up -d` again. Back up the database, application volume and original encryption keys together. Use `down` with the matching Compose file to stop while keeping the volumes.
+- To connect private game data sources, review which targets should be reachable, set `GM_ALLOW_PRIVATE=true` and recreate the app. This local stack uses loopback HTTP. For a network deployment, configure TLS, the production profile, secret storage and backups. [Private deployment](docs/private-deployment.md) · [Helm chart](deploy/helm/gm-web)
 
 ## Where it fits
 
@@ -20,34 +53,28 @@ When a player reports a missing reward, support needs the character record, live
 
 **Give teams self-service data.** Connect MySQL, TimescaleDB, ClickHouse, MongoDB, Elasticsearch or a registered HTTP resource. An administrator previews the source with read-only credentials and sets field names, masking and scope. Operators can then filter, aggregate and export authorized datasets. Full HTTP exports require a verifiable end-of-pagination signal. Export approvals, access revocation and file retention apply along the way.
 
-## Run it locally
+## Architecture and development
 
-Run the commands from the repository root with Docker Compose v2 or later. Generate separate passwords and a data encryption key with Python 3 (`py -3` also works on Windows). Keep this private file. The generator refuses to overwrite it.
+The React 19 / TypeScript frontend calls the Spring Boot 3.3 API. The backend checks tenant and role permissions, stores platform records in H2 or MySQL, and calls the configured game gateways. Business datasets use separate connections. [Architecture](docs/architecture.md) · [Access control](docs/rbac.md) · [Data platform](docs/data-platform-operations.md)
 
-```sh
-python deploy/local/make-env.py .env.local
-```
+| Location | Contents |
+| --- | --- |
+| [src/](src/) | React entry point, pages, API clients and frontend tests |
+| [src/main/](src/main/) · [src/test/](src/test/) | Java services, configuration, database migrations and backend tests |
+| [deploy/](deploy/) · [scripts/](scripts/) | Deployment assets, development commands and release tooling |
 
-**Explore the console.** This starts one container serving both the UI and API. The H2 database lives in memory and resets when the application restarts.
-
-```sh
-docker compose --env-file .env.local -f compose.quick.yaml up -d --build
-```
-
-**Keep your data and connect a game.** The full local stack adds MySQL 8.4 on a private Compose network. A one-shot installer runs Flyway and grants privileges before the app starts with a separate runtime account. Database and application files have separate persistent volumes.
+For source development, install JDK 17, Maven 3.9+, Node.js 22.12+ and npm. From the repository root, run:
 
 ```sh
-docker compose --env-file .env.local -f compose.local.yaml up -d --build
-docker compose --env-file .env.local -f compose.local.yaml ps -a
+npm ci
+npm run dev:all
 ```
 
-Open the [console](http://127.0.0.1:8080) and sign in as `admin` with `GM_ADMIN_PASSWORD` from `.env.local`. Create a game, then register a data source or your first GM endpoint. Both stacks default to port 8080. Set a different `GM_PORT` for the second stack if you run them together. Your game supplies the remote endpoints.
+Run `npm run check` for TypeScript, frontend and script tests, lint and formatting. Run `mvn test` for the backend.
 
-- Check [application health](http://127.0.0.1:8080/actuator/health). For startup problems, replace `up -d --build` in the same Compose command with `logs --tail=100`. Use `logs migrate` to inspect the database installation.
-- After the first successful login on the persistent stack, add `GM_BOOTSTRAP_ADMIN=false` to the environment file and run `up -d` again. Back up the database, application volume and original encryption keys together. Use `down` with the matching Compose file to stop while keeping the volumes.
-- To connect private game data sources, review which targets should be reachable, set `GM_ALLOW_PRIVATE=true` and recreate the app. This local stack uses loopback HTTP. For a network deployment, configure TLS, the production profile, secret storage and backups. [Private deployment](docs/private-deployment.md) · [Helm chart](deploy/helm/gm-web)
+### Build the image on the host
 
-**Use a local Java and Node toolchain.** With Java 17, Maven 3.9, Node 22.12+ and npm, you can compile on the host and package the artifacts with a JRE. Either Compose file can run the resulting image.
+To use your local build caches, compile both components and package them with the JRE using the commands below. Generate `.env.local` as in the quick start before launching Compose.
 
 ```sh
 npm ci
@@ -57,6 +84,4 @@ docker build -f Dockerfile.local -t zerogmcenter:local .
 docker compose --env-file .env.local -f compose.local.yaml up -d --no-build
 ```
 
-For development, run `npm run dev` for Vite, or start both services with `bash scripts/start-dev.sh` or `scripts\start-dev.bat`. Run `npm run check` for frontend and script checks, and `mvn test` for backend tests. For distribution with SBOMs and dependency notices, use the multi-stage Dockerfile at the root. [Third-party notices](scripts/release/NOTICE.md)
-
-Released under the [MIT License](LICENSE).
+For an image with SBOMs and third-party notices, use the root [Dockerfile](Dockerfile). [Third-party notices](scripts/release/NOTICE.md) · [MIT License](LICENSE)
