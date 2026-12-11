@@ -14,7 +14,29 @@ zeroGmCenter is an open-source operations platform for teams running multiple ga
 | Analyze operational data | Map tables, collections or indexes to datasets, then define field names, masking and access rules. Users can filter and group authorized data, save queries as report views and add charts to dashboards. |
 | Extend the console | Import endpoints from OpenAPI descriptions and review the field mappings. Versioned plugin manifests declare module dependencies and permissions. Each tenant can install, upgrade or disable modules. |
 
-Analytics connectors support MySQL, TimescaleDB, ClickHouse, MongoDB and Elasticsearch. Pages can also read datasets backed by registered HTTP GET endpoints. Full HTTP exports require an explicit end-of-pagination signal. Shared queries run with the reader’s current permissions, and exports follow approval and file retention policies. [Data sources and queries](docs/data-platform-operations.md) · [Page and operation contracts](docs/operations.md) · [Plugin extensions](docs/plugins.md)
+## Data sources and metadata mapping
+
+MySQL, TimescaleDB, ClickHouse, MongoDB and Elasticsearch expose a common query interface through business datasets. An administrator inspects source metadata, maps physical columns or document fields to stable business fields, and sets display names, descriptions, access rules and game scope. Reports express filters, groups and metrics in those business fields. The platform selects a route for the current scope, and its connector runs the aggregation at the source.
+
+For example, two games can expose the same character fields with the following mappings:
+
+| Business field | Game A · ClickHouse column | Game B · MongoDB field |
+| --- | --- | --- |
+| Character level (integer) | `role_level` | `level` |
+| Sample time (timestamp) | `snapshot_at` | `sampleTime` |
+| Online status (boolean) | `is_online` | `online` |
+
+Both games can then filter by character level and group by sample time and online status. Each query runs against the selected game's route within the reader's authorized scope. Registered HTTP GET endpoints can also supply detail records and support full exports when they signal the last page. The five database connectors listed above support grouped aggregation. [Data sources and routing](docs/data-platform-operations.md)
+
+## Worked example: share a daily character status report
+
+A local integration check used 24 MySQL sample records to answer two questions for one game server. How many online and offline records were there each day, and how many had a recorded balance?
+
+1. **Define the metrics.** The administrator restricted the dataset to server 11. The report author selected characters at level 15 or above, grouped by UTC day and online status, and counted both records and non-null balances. The sample produced two groups of two records each. Their non-null balance counts were one and two.
+2. **Save the view.** The author saved a line chart with a title, units and display precision. Reopening it restored the chart. Switching back to the table exposed the underlying values, and drilling into a group retained the server restriction.
+3. **Share with a team.** The author can choose team sharing when saving the query. Members open the view from the query library, run it with their current project, data and field permissions, or save a personal copy. In the integration check, revoking data access caused the next preview to return HTTP 403. Revoking project sharing removed the original view from the recipient's library.
+
+[Saving and sharing queries](docs/data-platform-operations.md#保存共享与重复使用查询) · [Page and operation contracts](docs/operations.md) · [Plugin extensions](docs/plugins.md)
 
 ## Quick start
 
