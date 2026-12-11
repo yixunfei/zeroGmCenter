@@ -2,7 +2,19 @@
 
 [中文版](README.md)
 
-zeroGmCenter is a self-hosted game operations console for support, live ops and data teams. When a player reports a missing reward, support can open the character’s operation history, follow the reward task and check the game’s receipt. Multiple games can share the console while keeping separate access scopes, endpoints and approval rules.
+zeroGmCenter is an open-source operations platform for teams running multiple games. It centralizes identity, permissions, approvals and auditing while letting each game keep its own APIs and data model. Start with one title and reuse pages, workflows and reports as you connect more games to the same console.
+
+## Platform capabilities and use cases
+
+| Use case | What the platform provides |
+| --- | --- |
+| Set up a single game | Docker Compose provides a single-container H2 setup for evaluation and a persistent MySQL setup. The console includes character lookup, mail, announcements, redeem codes and support tickets. Game-specific operations call the endpoints you configure. |
+| Manage several titles | Configure endpoint routing and data access by game, environment, channel and server. A platform team maintains tenants, roles and approval workflows. Each project uses the shared tools within its own access scope. |
+| Build custom views | Combine forms, tables and action buttons into pages backed by registered endpoints or saved queries. Published pages let users view data and run authorized actions in the selected game and environment. |
+| Analyze operational data | Map tables, collections or indexes to datasets, then define field names, masking and access rules. Users can filter and group authorized data, save queries as report views and add charts to dashboards. |
+| Extend the console | Import endpoints from OpenAPI descriptions and review the field mappings. Versioned plugin manifests declare module dependencies and permissions. Each tenant can install, upgrade or disable modules. |
+
+Analytics connectors support MySQL, TimescaleDB, ClickHouse, MongoDB and Elasticsearch. Pages can also read datasets backed by registered HTTP GET endpoints. Full HTTP exports require an explicit end-of-pagination signal. Shared queries run with the reader’s current permissions, and exports follow approval and file retention policies. [Data sources and queries](docs/data-platform-operations.md) · [Page and operation contracts](docs/operations.md) · [Plugin extensions](docs/plugins.md)
 
 ## Quick start
 
@@ -36,22 +48,6 @@ Open the [console](http://127.0.0.1:8080) and sign in as `admin` with `GM_ADMIN_
 - Check [application health](http://127.0.0.1:8080/actuator/health). For startup problems, replace `up -d --build` in the same Compose command with `logs --tail=100`. Use `logs migrate` to inspect the database installation.
 - After the first successful login on the persistent stack, add `GM_BOOTSTRAP_ADMIN=false` to the environment file and run `up -d` again. Back up the database, application volume and original encryption keys together. Use `down` with the matching Compose file to stop while keeping the volumes.
 - To connect private game data sources, review which targets should be reachable, set `GM_ALLOW_PRIVATE=true` and recreate the app. This local stack uses loopback HTTP. For a network deployment, configure TLS, the production profile, secret storage and backups. [Private deployment](docs/private-deployment.md) · [Helm chart](deploy/helm/gm-web)
-
-## Where it fits
-
-| Team | A typical day |
-| --- | --- |
-| Support for one game | Pick a game and server, look up a character and their assets, then open a task from the character’s operation history to check its status. Support staff can have read-only access. |
-| Live operations | Preview a reward batch, submit it for approval and track dispatch to the game gateway. After a connection drops, look up the original batch before submitting anything again. Mail, redeem codes and announcements have dedicated tools. |
-| A studio with several games | Keep each game’s HTTP protocol, register its endpoints and route operations by game, environment, channel or server. Teams can reuse a page while keeping separate permissions and an audit trail for each action. |
-| Analysts and operations leads | Map a table, collection or index to a business dataset. Pick fields, filter by date and server, group the results, save the query and add its chart to a dashboard. A shared query runs with the reader’s current permissions. |
-| A shared operations platform | A central team manages tenants, roles, branding, approvals and a plugin catalog. Each title enables the modules it needs. Support tickets, game commands and reusable reports can live in the same workspace. |
-
-**Connect a game.** Start with a read-only character lookup. Then connect reward, mail or announcement gateways as needed. The game implements authentication, idempotency and the receipt contract for each operation. For a scheduled announcement, for example, the gateway returns the original operation ID and publication status so the operator can reconcile the result. [Operations guide](docs/operations.md)
-
-**Extend the console.** Import an OpenAPI description and review the mapping, or assemble a low-code page from forms, queries and actions. Versioned plugin manifests declare modules, dependencies and capabilities. Tenants can install, upgrade or disable modules, and the host checks permissions at execution time. [Plugin contract](docs/plugins.md)
-
-**Give teams self-service data.** Connect MySQL, TimescaleDB, ClickHouse, MongoDB, Elasticsearch or a registered HTTP resource. An administrator previews the source with read-only credentials and sets field names, masking and scope. Operators can then filter, aggregate and export authorized datasets. Full HTTP exports require a verifiable end-of-pagination signal. Export approvals, access revocation and file retention apply along the way.
 
 ## Architecture and development
 
